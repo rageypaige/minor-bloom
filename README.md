@@ -58,6 +58,10 @@ phone with **audio file**.
   richness and change in intensity, gated by a calm threshold with
   hysteresis and eased in and out over seconds. (`?dev` shows a live readout
   of why, and sliders for strength, threshold, amplitude and speeds.)
+- **Silky threads** (the default look; `?look=classic` for the previous
+  one, or the Silky threads switch in `?dev`): each wave is a sheet of many
+  fine, longer threads, its colour shifts gently along its length, high
+  frequencies sparkle as tiny twinkling points, and the glow is softer.
 - **Colour follows the harmony**, on Paige's ink palette: minor-leaning
   music sits in petrol ink and storm blue, in-between harmony in bruised
   plum and black cherry, major-leaning music in copper rose and tarnished

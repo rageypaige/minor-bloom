@@ -350,6 +350,7 @@ ${GUIDE_FN}
 uniform vec2 u_center;
 out float v_a; out float v_s; out float v_acc; out float v_layer; out float v_sharp; out vec2 v_pos; out float v_sig; out float v_form;
 out vec3 v_dbg; uniform float u_dustD; // DIAGNOSTIC: what kind of particle this is
+uniform float u_sheet; out float v_along; out float v_spark; // SILKY THREADS
 #ifdef SEG
 #define NSEG 8
 uniform sampler2D u_tan; uniform vec2 u_res; uniform float u_lineW, u_len, u_dust, u_arcFocus; uniform int u_stride;
@@ -371,6 +372,11 @@ void main(){
   // magenta = far from its current (being hidden)
   v_dbg = gSel > .5 ? vec3(.3, .55, 1.) : vec3(.3, 1., .4);
   if (h1(s.w * 7.7) > 1. - u_dustD) v_dbg = vec3(1., .25, .2);
+  // SILKY THREADS: where along the wave this is (for a colour gradient), and
+  // whether it is a speck of high-frequency dust (drawn as a sparkle)
+  { float ca = cos(u_ang), sa = sin(u_ang);
+    v_along = clamp(.5 + .5 * (mat2(ca, sa, -sa, ca) * (s.xy - u_center)).x / max(u_spread * u_asp * .6, .1), 0., 1.); }
+  v_spark = u_sheet * step(1. - u_dustD, h1(s.w * 7.7));
   float life = 5. + 9. * h1(s.w * 3.1);
   float env = smoothstep(0., 2.5, s.z) * (1. - smoothstep(life - 2.5, life, s.z));
   v_a = env;
@@ -498,6 +504,7 @@ precision highp float;
 uniform vec3 u_colA, u_colB, u_colAcc; uniform float u_twoTint; uniform float u_bright, u_accent, u_lumin, u_shimmer, u_time, u_irid;
 in float v_a; in float v_s; in float v_acc; in float v_layer; in float v_sharp; in vec2 v_pos; in float v_sig; in float v_form;
 in vec3 v_dbg; uniform float u_dbgView;
+uniform float u_sheet; in float v_along; in float v_spark;
 #ifdef SEG
 in float v_d; in float v_w;
 #endif
@@ -540,6 +547,19 @@ void main(){
   lit += u_colAcc * v_acc * u_accent * 4.;
   // signature filaments hold a little more of their own colour's light
   lit = mix(lit, col * 1.25, v_sig);
+  if (u_sheet > .5) {
+    // a gentle gradient along each wave, from one colour into the other
+    vec3 grad = mix(u_colA, u_colB, smoothstep(.1, .9, v_along));
+    lit = mix(lit, grad * (.6 + .8 * h1(v_s * 2.3)), .45);
+    // high-frequency dust: tiny, crisp, twinkling points of light
+#ifndef SEG
+    if (v_spark > .5) {
+      float tw = .35 + .65 * pow(.5 + .5 * sin(u_time * (3. + 4. * h1(v_s * 5.1)) + v_s * 40.), 3.);
+      lit = mix(lit, vec3(1., .95, .92), .35) * 2.2 * tw;
+      disc = smoothstep(.5, .1, rr);
+    }
+#endif
+  }
   if (u_dbgView > .5) lit = v_dbg * 1.6; // DIAGNOSTIC: colour by kind
   o = vec4(lit * u_bright * v_a * disc, 1.);
 }`;
@@ -846,7 +866,8 @@ void main(){
       });
       // TWEAKS: overall multipliers on the music-driven shape and light, set
       // from the ?dev panel (1 = as designed)
-      this.tw = { twoOn: 1, twoShare: 0.42, twoGap: 1, twoThr: 0.37, inter: 1, interThr: 0.45, interAmp: 1, interIn: 1, interOut: 1,
+      this.tw = { sheet: new URLSearchParams(location.search).get('look') === 'classic' ? 0 : 1, // SILKY THREADS look (?look=classic = without)
+        twoOn: 1, twoShare: 0.42, twoGap: 1, twoThr: 0.37, inter: 1, interThr: 0.45, interAmp: 1, interIn: 1, interOut: 1,
         waves: 1, thick: 0.3, spread: 1.1, speed: 1.15, wavy: 0, bright: 1, ripples: 2.85, strands: 1.55, fineness: 0.5, spine: 0.39, spinePos: -0.18, coreBright: 0.65, coreSize: 2.55, side: 0.75, sideThin: 0.45, sideMusic: 1.4, sideShare: 0, sideGap: 0.3, dust: 0.2 };  // (side waves off by default)
       if (q.has('dev')) this._devPanel();
       const gl = (this.gl = canvas.getContext('webgl2', { antialias: false, alpha: false, premultipliedAlpha: false }));
@@ -1490,12 +1511,12 @@ void main(){
       gl.uniform1f(P.u.u_freq, (1.0 + 0.3 * mid) * M.curve);     // MID + MOOD: the curvature of the filaments
       gl.uniform1f(P.u.u_warp, (0.5 + 0.5 * mid + 0.25 * tension) * M.fold * this.tw.wavy); // MID + TENSION: how they fold
       gl.uniform1f(P.u.u_levels, (1.4 + 0.8 * lush + 0.5 * vol) * M.density * this.tw.waves); // INTENSITY + MOOD: strand density
-      gl.uniform1f(P.u.u_thick, clamp((0.08 + 0.34 * vol) * M.thick * this.tw.thick, 0.02, 0.8)); // INTENSITY + MOOD: thickness
+      gl.uniform1f(P.u.u_thick, clamp((0.08 + 0.34 * vol) * M.thick * this.tw.thick * (this.tw.sheet > 0.5 ? 1.5 : 1), 0.02, 0.8)); // INTENSITY + MOOD: thickness
       gl.uniform1f(P.u.u_pull, 3.5 + 2 * (1 - high));            // tighter lines when it's clean
       // MID + TEMPO + MOOD: the filaments' expressive movement (not volume);
       // it softens and slows in quiet passages
       gl.uniform1f(P.u.u_flow, (0.03 + 0.11 * mid) * tempo * M.speed * (1 + 0.5 * M.instab * acc) * (1 - 0.65 * quiet) * this.tw.speed);
-      gl.uniform1f(P.u.u_dust, (0.1 + 0.2 * high + 0.08 * quiet) * M.dust * this.tw.dust); // HIGH (+ a little in silence): strands fray into dust
+      gl.uniform1f(P.u.u_dust, (0.1 + 0.2 * high + 0.08 * quiet) * M.dust * this.tw.dust * (this.tw.sheet > 0.5 ? 2.2 : 1)); // HIGH (+ a little in silence): strands fray into dust
       gl.uniform1f(P.u.u_turb, (M.turb * (0.5 + 0.5 * mid) + 0.45 * tension) * (this.guides ? GUIDE.turb : 1)); // MOOD + TENSION: turbulence
       const FU = { // the field's shape, shared with the silk tangent pass
         u_time: this.evolveT ?? this.t, u_freq: (1.0 + 0.3 * mid) * M.curve,
@@ -1509,7 +1530,7 @@ void main(){
       const rip = new Float32Array(16);
       (this.ripples || []).slice(0, 4).forEach((r, i) => rip.set([r.x, r.y, r.t, r.a], i * 4));
       gl.uniform4fv(P.u.u_rip, rip);                             // PERCUSSION: ripples
-      gl.uniform1f(P.u.u_strands, Math.max(1, M.strands * this.tw.strands)); // MOOD: filaments or silk
+      gl.uniform1f(P.u.u_strands, Math.max(1, M.strands * this.tw.strands * (this.tw.sheet > 0.5 ? 2.4 : 1))); // MOOD: filaments or silk
       gl.uniform1f(P.u.u_spine, this.tw.spine);
       gl.uniform1f(P.u.u_spinePos, this.tw.spinePos);
       gl.uniform1f(P.u.u_sideThin, this.tw.sideThin);
@@ -1554,10 +1575,14 @@ void main(){
       gl.uniform2f(P.u.u_res, lOut.w, lOut.h);
       // VOLUME: louder music leaves longer, silkier trails
       const R = this.R;
-      const trailTau = (R.trailBase + R.trailVol * vol) * M.trail;
+      // SILKY THREADS look: many finer, longer threads, a gradient along each
+      // wave, sparkling highs, a softer glow (drawing only)
+      const SH = this.tw.sheet > 0.5;
+      const trailTau = (R.trailBase + R.trailVol * vol) * M.trail * (SH ? 2.6 : 1);
       // (the previous trail length, used only to keep overall light level)
       const baseTau = (0.18 + 0.45 * vol) * M.trail;
       gl.uniform1f(P.u.u_keep, Math.exp(-dt / trailTau));  // MOOD: soft or sharp
+      const shTrailK = SH ? Math.pow(2.6, -0.5) : 1; // longer trails gather more light: keep the brightness
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
       gl.enable(gl.BLEND);
@@ -1585,7 +1610,7 @@ void main(){
         gl.uniform1i(P.u.u_tan, 1);
         gl.uniform1f(P.u.u_len, R.len);
         gl.uniform1f(P.u.u_arcFocus, R.arcFocus);
-        gl.uniform1f(P.u.u_dust, (0.1 + 0.2 * high + 0.08 * quiet) * M.dust * this.tw.dust);
+        gl.uniform1f(P.u.u_dust, (0.1 + 0.2 * high + 0.08 * quiet) * M.dust * this.tw.dust * (SH ? 2.2 : 1));
         gl.activeTexture(gl.TEXTURE0);
         gl.uniform2f(P.u.u_res, lOut.w, lOut.h);
         gl.uniform1f(P.u.u_lineW, SILK.lineW * this.dpr);
@@ -1598,7 +1623,7 @@ void main(){
       gl.uniform1f(P.u.u_irid, this.guides ? GUIDE.irid : 0);
       this._setGuide(P);
       gl.uniform1f(P.u.u_mat, isSeg ? 1 : 0);
-      gl.uniform1f(P.u.u_strands, Math.max(1, M.strands * this.tw.strands));
+      gl.uniform1f(P.u.u_strands, Math.max(1, M.strands * this.tw.strands * (SH ? 2.4 : 1)));
       gl.uniform1f(P.u.u_spine, this.tw.spine);
       gl.uniform1f(P.u.u_coreBright, this.tw.coreBright);
       gl.uniform1f(P.u.u_coreSize, this.tw.coreSize);
@@ -1607,10 +1632,11 @@ void main(){
       gl.uniform1f(P.u.u_sideShare, this.guides ? this.tw.sideShare : 0);
       gl.uniform1f(P.u.u_sideVis, this.tw.side * (1 + this.tw.sideMusic * (1.6 * fullE - 0.6)));
       gl.uniform1f(P.u.u_cross, this.guides ? 0 : Math.min(0.6, M.cross + 0.3 * tension));
-      gl.uniform1f(P.u.u_size, 2.4 * this.dpr * this.tw.fineness);  // thicker lines
+      gl.uniform1f(P.u.u_size, 2.4 * this.dpr * this.tw.fineness * (SH ? 0.72 : 1));  // (silky threads: finer)
       gl.uniform3fv(P.u.u_colA, this.colA);
       gl.uniform1f(P.u.u_dbgView, this.diag === 4 ? 1 : 0);
-      gl.uniform1f(P.u.u_dustD, (0.1 + 0.2 * high + 0.08 * quiet) * M.dust * this.tw.dust);
+      gl.uniform1f(P.u.u_dustD, (0.1 + 0.2 * high + 0.08 * quiet) * M.dust * this.tw.dust * (SH ? 2.2 : 1));
+      gl.uniform1f(P.u.u_sheet, SH ? 1 : 0);
       gl.uniform1f(P.u.u_twoTint, this.tw.twoOn > 0.5 ? 0.75 * (this.twoPres || 0) : 0);
       gl.uniform3fv(P.u.u_colB, this.colB);
       gl.uniform3fv(P.u.u_colAcc, this.colAcc || [1, 1, 1]);
@@ -1625,7 +1651,7 @@ void main(){
       // shorter trails hold less light; brighten the particles to make up
       // for it (by R.comp) rather than letting their trajectories linger
       const comp = Math.pow(baseTau / Math.max(1e-3, trailTau), R.comp);
-      gl.uniform1f(P.u.u_bright, comp * per * dt * 60 * M.light / Math.sqrt(Math.max(0.3, M.visible)));
+      gl.uniform1f(P.u.u_bright, shTrailK * comp * per * dt * 60 * M.light / Math.sqrt(Math.max(0.3, M.visible)));
       if (isSeg) {
         // lines deposit light once per pass, not once per frame
         // (no trails here, so each arc carries what a trail would have built up)
@@ -1690,7 +1716,7 @@ void main(){
       gl.uniform1f(P.u.u_time, this.t);
       const lum2 = this.lumin ?? 0.2;
       gl.uniform1f(P.u.u_lumin, lum2);
-      gl.uniform1f(P.u.u_glowAmt, this.diag === 3 ? 0 : (0.15 + 0.55 * lum2) * R.glow);
+      gl.uniform1f(P.u.u_glowAmt, this.diag === 3 ? 0 : (0.15 + 0.55 * lum2) * R.glow * (this.tw.sheet > 0.5 ? 1.35 : 1));
       gl.uniform1f(P.u.u_trailAmt, this.diag === 2 ? 0 : R.trailOpacity);
       gl.uniform1f(P.u.u_compress, R.compress);
       gl.uniform1f(P.u.u_sat, R.saturation);
@@ -1779,6 +1805,8 @@ void main(){
         ['Flow speed', 'How fast the light streams along the waves', TW, 'speed', 0, 3, 0.05],
         ['Tilting', 'How far the whole form turns over time', G, 'orient', 0, 2, 0.05],
         ['Beat ripples', 'How strongly beats send ripples through the waves', TW, 'ripples', 0, 3, 0.05],
+        ['Look'],
+        ['Silky threads', 'Finer, longer threads, a colour gradient along each wave and sparkling highs (0 = the previous look)', TW, 'sheet', 0, 1, 1],
         ['Two currents and intertwining'],
         ['Second current', 'Show a second current alongside the first (0 = off)', TW, 'twoOn', 0, 1, 1],
         ['Second current share', 'How many particles the second current has', TW, 'twoShare', 0.15, 0.6, 0.01],
