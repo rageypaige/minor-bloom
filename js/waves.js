@@ -100,7 +100,18 @@ float gLine(float x, out float dydx){
 float gY(float x){ float d; return u_gA.x * sin(u_gK.x * x + u_gPh.x) + u_gA.y * sin(u_gK.y * x + u_gPh.y) + u_gA.z * sin(u_gK.z * x + u_gPh.z) + u_gArch * x * x + gLine(x, d); }
 float gDY(float x){ float d; gLine(x, d); return u_gA.x * u_gK.x * cos(u_gK.x * x + u_gPh.x) + u_gA.y * u_gK.y * cos(u_gK.y * x + u_gPh.y) + u_gA.z * u_gK.z * cos(u_gK.z * x + u_gPh.z) + 2. * u_gArch * x + d; }
 // signed distance from the guide (approximate), in the guide's frame
-float gDist(vec2 r){ float sl = gDY(r.x); return (r.y - gY(r.x)) / sqrt(1. + sl * sl); }
+// (the true nearest distance, found by checking nearby points along the
+// curve: the old slope-corrected vertical gap badly underestimated it on
+// steep stretches, so far-away particles counted as part of the wave)
+float gDist(vec2 r){
+  float y0 = gY(r.x), v = r.y - y0, best = abs(v);
+  for (int k = -7; k <= 7; k++) {
+    if (k == 0) continue;
+    float x = r.x + float(k) * .05;
+    best = min(best, length(r - vec2(x, gY(x))));
+  }
+  return sign(v) * best;
+}
 // 1 = full width; smaller where the ribbon pinches and turns over
 float gPinch(float x){ return mix(1., .32 + .68 * abs(cos(u_gTw.y * x + u_gTw.z)), u_gTw.x); }`;
 
@@ -1135,6 +1146,14 @@ void main(){
         for (let i = 0; i < 9; i++) g.H[i] += g.Hv[i] * h;
       }
       this._intertwine(dt, g);
+      // keep the whole composition on screen: if the line's swings plus the
+      // currents' spread would reach the edge, scale them down
+      const reach = Math.max(...g.H.map(Math.abs)) + (g.O ? 0.5 * Math.max(...g.O.map(Math.abs)) : 0) + (g.band || 0.15) * 0.8;
+      const room = 0.44 - Math.abs(this.focus.y || 0);
+      if (reach > room) {
+        const k = room / reach;
+        for (let i = 0; i < 9; i++) { g.H[i] *= k; if (g.O) g.O[i] *= k; }
+      }
     }
 
     // INTERTWINING. How engaged the two currents are is read from the music
@@ -1349,8 +1368,8 @@ void main(){
       // the waves' centre drifts slowly near the middle
       const fs = this.focus.seed;
       const dA = this.driftAmt || 1; // (more with energy, see _guideStep)
-      this.focus.x = MB.noise3(t * 0.01 * Math.sqrt(dA), fs, 0) * 0.3 * dA * this.asp * 0.5;
-      this.focus.y = MB.noise3(fs, t * 0.01 * Math.sqrt(dA), 3) * 0.18 * dA;
+      this.focus.x = clamp(MB.noise3(t * 0.01 * Math.sqrt(dA), fs, 0) * 0.3 * dA * this.asp * 0.5, -0.16 * this.asp, 0.16 * this.asp);
+      this.focus.y = clamp(MB.noise3(fs, t * 0.01 * Math.sqrt(dA), 3) * 0.18 * dA, -0.1, 0.1);
 
       // HARMONIC CHARACTER: colour temperature. Brighter, major-leaning
       // harmony warms toward copper and champagne; darker-hued, minor-leaning
