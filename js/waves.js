@@ -810,7 +810,8 @@ void main(){
   //   splitTone / colourDrift (warm highlights, cool shadows), grain, palette
   const RENDER = {
     trailBase: 0.06, trailVol: 0.55, trailOpacity: 0.3, comp: 0,
-    silkBright: 0.3, stride: 10, len: 0.03, arcFocus: 1,
+    silkBright: 0, stride: 10,   // (silk streaks off: Paige prefers the look without them)
+    len: 0.03, arcFocus: 1,
     veil: 0.95, glow: 1.4,
     saturation: 1.05, compress: 0.75, yellowShift: 0.25,
     toe: 0, localContrast: 0.12, halation: 1.15, splitTone: 0, colourDrift: 0.35, grain: 0.35,
