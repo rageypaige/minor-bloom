@@ -1156,7 +1156,7 @@ void main(){
       g.H = g.H || new Float32Array(9);
       g.Hv = g.Hv || new Float32Array(9);
       g.Hb = g.Hb || new Float32Array(9); // swells from beats (eased in, fading out)
-      for (let i = 0; i < 9; i++) g.Hb[i] *= Math.exp(-dt / 1.1);
+      for (let i = 0; i < 9; i++) g.Hb[i] *= Math.exp(-dt / 1.4);
       const midS = ez('midS', mid, 5); // (a slow average: the pace never twitches)
       g.Hph = (g.Hph ?? rnd(0, 50)) + dt * G.lineSpeed * (0.05 + 0.18 * midS + 0.12 * Vv + 0.04 * (this.quietAmt || 0));
       const amp = LN * G.lineAmp * g.scale * (0.03 + 0.2 * depth + 0.03 * (this.quietAmt || 0)); // (in silence: a slow, gentle bob)
@@ -1165,7 +1165,7 @@ void main(){
         for (let i = 0; i < 9; i++) {
           const target = amp * clamp(N(g.Hph + i * 0.62, sd * 2.1, 91) * 2.6, -1, 1) + g.Hb[i];
           const lap = (g.H[Math.max(0, i - 1)] + g.H[Math.min(8, i + 1)] - 2 * g.H[i]);
-          g.Hv[i] += (5 * (target - g.H[i]) + 8 * lap - 4.6 * g.Hv[i]) * h;
+          g.Hv[i] += (3 * (target - g.H[i]) + 8 * lap - 4.2 * g.Hv[i]) * h;
         }
         for (let i = 0; i < 9; i++) g.H[i] += g.Hv[i] * h;
       }
@@ -1259,7 +1259,7 @@ void main(){
       if (!g || !g.Hv || !GUIDE.pluck) return;
       const j = 1 + Math.floor(Math.random() * 7), sgn = Math.random() < 0.5 ? -1 : 1;
       // a gentle swell near that point (the line eases into it and out again)
-      const k = GUIDE.pluck * strength * 0.13 * (g.scale || 1);
+      const k = GUIDE.pluck * strength * 0.05 * (g.scale || 1);
       if (!g.Hb) return;
       g.Hb[j] += sgn * k;
       g.Hb[j - 1] += sgn * k * 0.6;
