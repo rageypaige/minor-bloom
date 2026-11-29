@@ -866,7 +866,7 @@ void main(){
       });
       // TWEAKS: overall multipliers on the music-driven shape and light, set
       // from the ?dev panel (1 = as designed)
-      this.tw = { sheet: new URLSearchParams(location.search).get('look') === 'classic' ? 0 : 1, // SILKY THREADS look (?look=classic = without)
+      this.tw = { threadLen: 1.5, sheet: new URLSearchParams(location.search).get('look') === 'classic' ? 0 : 1, // SILKY THREADS look (?look=classic = without)
         twoOn: 1, twoShare: 0.42, twoGap: 1, twoThr: 0.37, inter: 1, interThr: 0.45, interAmp: 1, interIn: 1, interOut: 1,
         waves: 1, thick: 0.3, spread: 1.1, speed: 1.15, wavy: 0, bright: 1, ripples: 2.85, strands: 1.55, fineness: 0.5, spine: 0.39, spinePos: -0.18, coreBright: 0.65, coreSize: 2.55, side: 0.75, sideThin: 0.45, sideMusic: 1.4, sideShare: 0, sideGap: 0.3, dust: 0.2 };  // (side waves off by default)
       if (q.has('dev')) this._devPanel();
@@ -1578,11 +1578,11 @@ void main(){
       // SILKY THREADS look: many finer, longer threads, a gradient along each
       // wave, sparkling highs, a softer glow (drawing only)
       const SH = this.tw.sheet > 0.5;
-      const trailTau = (R.trailBase + R.trailVol * vol) * M.trail * (SH ? 2.6 : 1);
+      const trailTau = (R.trailBase + R.trailVol * vol) * M.trail * (SH ? this.tw.threadLen : 1);
       // (the previous trail length, used only to keep overall light level)
       const baseTau = (0.18 + 0.45 * vol) * M.trail;
       gl.uniform1f(P.u.u_keep, Math.exp(-dt / trailTau));  // MOOD: soft or sharp
-      const shTrailK = SH ? Math.pow(2.6, -0.5) : 1; // longer trails gather more light: keep the brightness
+      const shTrailK = SH ? Math.pow(this.tw.threadLen, -0.3) : 1; // longer trails gather more light: keep the brightness
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
       gl.enable(gl.BLEND);
@@ -1807,6 +1807,7 @@ void main(){
         ['Beat ripples', 'How strongly beats send ripples through the waves', TW, 'ripples', 0, 3, 0.05],
         ['Look'],
         ['Silky threads', 'Finer, longer threads, a colour gradient along each wave and sparkling highs (0 = the previous look)', TW, 'sheet', 0, 1, 1],
+        ['Thread length', 'How long each thread of light lingers: longer is silkier but floatier (dims while the waves move)', TW, 'threadLen', 1, 3, 0.05],
         ['Two currents and intertwining'],
         ['Second current', 'Show a second current alongside the first (0 = off)', TW, 'twoOn', 0, 1, 1],
         ['Second current share', 'How many particles the second current has', TW, 'twoShare', 0.15, 0.6, 0.01],
