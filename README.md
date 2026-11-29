@@ -39,29 +39,29 @@ phone with **audio file**.
 
 ## What you'll see
 
-- **One line of light** made of tens of thousands of particles streaming
-  along it, with a brighter core strand running through it, fine silk
-  highlights and a soft veil of light around it.
+- **Silky threads of light.** Each wave is a sheet of many fine threads,
+  made of tens of thousands of particles streaming along it, with a
+  brighter core strand running through it and a soft veil of light around
+  it. Its colour shifts gently along its length, and high frequencies
+  sparkle as tiny twinkling specks of dust drifting off it.
 - **It moves like a drawn line.** Its backbone rises and falls freely along
   its length, like a string, so it keeps finding new shapes. Calm, sparse
   music lets it relax toward a gentle, nearly straight line; energetic,
   changing music swings and folds it, turns it and moves it around the
-  screen. Strong beats pluck it, sending a ripple along it.
+  screen. Strong beats send a gentle swell along it. Every change eases in
+  over seconds, so it never jumps.
 - **One line becomes two.** Every song starts as a single line. When the
-  music grows more intense, a second current gradually parts from the first
-  and runs alongside it (and merges back after a long calm passage). When the music is calm and sparse they flow
-  independently with generous space between them. As the music becomes
-  active, layered and rich, they draw together, cross, wind around each other
-  and partly overlap, their colours mixing where they meet; as it softens
-  they gently part again. How engaged they are comes only from the music:
-  sustained energy (against the song's own peak), rhythmic density, spectral
-  richness and change in intensity, gated by a calm threshold with
-  hysteresis and eased in and out over seconds. (`?dev` shows a live readout
-  of why, and sliders for strength, threshold, amplitude and speeds.)
-- **Silky threads** (the default look; `?look=classic` for the previous
-  one, or the Silky threads switch in `?dev`): each wave is a sheet of many
-  fine, longer threads, its colour shifts gently along its length, high
-  frequencies sparkle as tiny twinkling points, and the glow is softer.
+  music grows more intense, a second current gradually parts from the
+  first and runs alongside it, in its own colour, and merges back after a
+  long calm passage.
+- **The two currents intertwine with the music.** While the music is calm
+  they flow independently with generous space between them. As it becomes
+  active, layered and rich, they draw together, cross, wind around each
+  other and partly overlap, their colours mixing where they meet; as it
+  softens they gently part again. How engaged they are comes only from the
+  music: sustained energy (against the song's own peak), rhythmic density,
+  spectral richness and change in intensity, with a calm threshold so they
+  don't flicker between states.
 - **Colour follows the harmony**, on Paige's ink palette: minor-leaning
   music sits in petrol ink and storm blue, in-between harmony in bruised
   plum and black cherry, major-leaning music in copper rose and tarnished
@@ -69,6 +69,9 @@ phone with **audio file**.
   major is not brighter: harmony changes the colour, never the light.)
 - **Quiet music stays quiet.** In silence the line thins to a faint thread
   that keeps slowly bobbing, and fills back out when the music returns.
+
+`?look=classic` shows the earlier look (coarser strands, no colour
+gradient or sparkle).
 
 ## How it reads the music
 
@@ -97,15 +100,26 @@ and tempo is folded into 72-144 bpm.
 
 Add `?dev` to the address
 ([paigelatimer.ca/minor-bloom/?dev](https://paigelatimer.ca/minor-bloom/?dev))
-for a panel of plain-language sliders: the shape and movement of the wave,
-how much the music reshapes, turns and moves it, the two currents and
-intertwining (with a live readout of the music-derived interaction
-strength), the free-drawn line, the
-strands and core strand, side waves (off by default), light and texture,
-and colour. Hover a slider to see what it does. Changes are live and are
-remembered in your browser on the `?dev` link only; **copy settings**
-copies them so they can be pasted into a message, **reset** restores the
-defaults and **T** hides the panel. The normal link is never affected.
+for a panel of plain-language sliders:
+
+- **Look:** silky threads on/off, thread length (how long each thread
+  lingers: longer is silkier but floatier).
+- **Two currents and intertwining:** whether there's a second current, how
+  much intensity it takes to appear, how many particles it has, the calm
+  gap, and the intertwining strength, threshold, amplitude, and convergence
+  and release speeds. A live readout shows the music's activity, the second
+  current's presence and the intertwining, and why.
+- **Shape and movement:** number of waves, thickness, size, curves, folds,
+  wiggles, roughness, turbulence, dust, curls, how much the music reshapes,
+  turns and moves the wave, the free-drawn line, flow speed, tilting and
+  beat ripples.
+- **Strands:** how many, how fine, and the core strand.
+- **Side waves** (off by default), **light and texture**, and **colour**.
+
+Hover a slider to see what it does. Changes are live and are remembered in
+your browser on the `?dev` link only; **copy settings** copies them so they
+can be pasted into a message, **reset** restores the defaults and **T**
+hides the panel. The normal link is never affected.
 
 ## Project layout
 

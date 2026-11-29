@@ -349,7 +349,7 @@ uniform float u_sideShare; // SIDE WAVES: share of particles that live on them
 ${GUIDE_FN}
 uniform vec2 u_center;
 out float v_a; out float v_s; out float v_acc; out float v_layer; out float v_sharp; out vec2 v_pos; out float v_sig; out float v_form;
-out vec3 v_dbg; uniform float u_dustD; // DIAGNOSTIC: what kind of particle this is
+uniform float u_dustD; // how many particles are high-frequency dust
 uniform float u_sheet; out float v_along; out float v_spark; // SILKY THREADS
 #ifdef SEG
 #define NSEG 8
@@ -367,11 +367,6 @@ void main(){
   vec4 s = texelFetch(u_state, ij, 0);
   gSel = formOf(s.w);
   v_form = gSel;
-  // DIAGNOSTIC colours: green = first current, blue = second current,
-  // red = dust, yellow = on a neighbouring wave line (being hidden),
-  // magenta = far from its current (being hidden)
-  v_dbg = gSel > .5 ? vec3(.3, .55, 1.) : vec3(.3, 1., .4);
-  if (h1(s.w * 7.7) > 1. - u_dustD) v_dbg = vec3(1., .25, .2);
   // SILKY THREADS: where along the wave this is (for a colour gradient), and
   // whether it is a speck of high-frequency dust (drawn as a sparkle)
   { float ca = cos(u_ang), sa = sin(u_ang);
@@ -404,11 +399,9 @@ void main(){
     // stray main-wave particles that drift onto other wave lines are hidden
     // (they made the side waves look scrappy); the side waves have their own
     float sk = texelFetch(u_side, ij, 0).x;
-    if (sk > .05) v_dbg = vec3(1., .9, .2);
     v_a *= 1. - sk;
     // small groups that stray well clear of the ribbon fade away rather than
     // leaving short comb-like trails out in the dark
-    if (abs(gd) > .85) v_dbg = vec3(1., .3, 1.);
     v_a *= 1. - smoothstep(.85, 1.25, abs(gd));
     expr = exp(-gd * gd * 1.6) * (.6 + 1.4 * (1. - gPinch(rg.x)));
   }
@@ -503,7 +496,6 @@ void main(){
 precision highp float;
 uniform vec3 u_colA, u_colB, u_colAcc; uniform float u_twoTint; uniform float u_bright, u_accent, u_lumin, u_shimmer, u_time, u_irid;
 in float v_a; in float v_s; in float v_acc; in float v_layer; in float v_sharp; in vec2 v_pos; in float v_sig; in float v_form;
-in vec3 v_dbg; uniform float u_dbgView;
 uniform float u_sheet; in float v_along; in float v_spark;
 #ifdef SEG
 in float v_d; in float v_w;
@@ -560,7 +552,6 @@ void main(){
     }
 #endif
   }
-  if (u_dbgView > .5) lit = v_dbg * 1.6; // DIAGNOSTIC: colour by kind
   o = vec4(lit * u_bright * v_a * disc, 1.);
 }`;
 
@@ -848,22 +839,6 @@ void main(){
       this.silk = true;
       const q = new URLSearchParams(location.search);
       this.R = { ...RENDER };
-      // DIAGNOSTIC VIEWS (X): to find where a visual artefact comes from
-      this.diag = 0;
-      const DIAG = ['', 'without silk streaks', 'without particle trails', 'without glow and haze', 'coloured by kind: green first current · blue second · red dust · yellow neighbouring line · magenta far from its current'];
-      window.addEventListener('keydown', (e) => {
-        if ((e.key === 'x' || e.key === 'X') && !(e.target instanceof HTMLInputElement)) {
-          this.diag = (this.diag + 1) % DIAG.length;
-          let tag = document.getElementById('diag-tag');
-          if (!tag) {
-            tag = document.createElement('p');
-            tag.id = 'diag-tag';
-            tag.style.cssText = 'position:fixed;top:14px;left:20px;right:20px;margin:0;font:13px Inter,system-ui,sans-serif;color:#f0e6ee;pointer-events:none;text-shadow:0 1px 2px #000';
-            document.body.appendChild(tag);
-          }
-          tag.textContent = this.diag ? `view ${this.diag}/4: ${DIAG[this.diag]} (X for next)` : '';
-        }
-      });
       // TWEAKS: overall multipliers on the music-driven shape and light, set
       // from the ?dev panel (1 = as designed)
       this.tw = { threadLen: 1.5, sheet: new URLSearchParams(location.search).get('look') === 'classic' ? 0 : 1, // SILKY THREADS look (?look=classic = without)
@@ -1634,7 +1609,6 @@ void main(){
       gl.uniform1f(P.u.u_cross, this.guides ? 0 : Math.min(0.6, M.cross + 0.3 * tension));
       gl.uniform1f(P.u.u_size, 2.4 * this.dpr * this.tw.fineness * (SH ? 0.72 : 1));  // (silky threads: finer)
       gl.uniform3fv(P.u.u_colA, this.colA);
-      gl.uniform1f(P.u.u_dbgView, this.diag === 4 ? 1 : 0);
       gl.uniform1f(P.u.u_dustD, (0.1 + 0.2 * high + 0.08 * quiet) * M.dust * this.tw.dust * (SH ? 2.2 : 1));
       gl.uniform1f(P.u.u_sheet, SH ? 1 : 0);
       gl.uniform1f(P.u.u_twoTint, this.tw.twoOn > 0.5 ? 0.75 * (this.twoPres || 0) : 0);
@@ -1658,7 +1632,7 @@ void main(){
         gl.uniform1f(P.u.u_bright, R.silkBright * per * baseTau * 60 * M.light / Math.sqrt(Math.max(0.3, M.visible)));
         const stride = Math.max(1, Math.round(R.stride));
         gl.uniform1i(P.u.u_stride, stride);
-        if (R.silkBright > 0 && this.diag !== 1) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 18, Math.floor(this.PW * this.PH / stride));
+        if (R.silkBright > 0) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 18, Math.floor(this.PW * this.PH / stride));
       } else gl.drawArrays(gl.POINTS, 0, this.PW * this.PH);
       }
       gl.disable(gl.BLEND);
@@ -1709,15 +1683,15 @@ void main(){
       gl.bindTexture(gl.TEXTURE_2D, this.arcs.tex);
       gl.uniform1i(P.u.u_arcs, 3);
       gl.uniform2f(P.u.u_vpx, 1 / this.veil.w, 1 / this.veil.h);
-      gl.uniform1f(P.u.u_veilAmt, this.diag === 3 ? 0 : this.silk ? R.veil * (0.7 + 0.6 * (this.lumin ?? 0.2)) : 0);
+      gl.uniform1f(P.u.u_veilAmt, this.silk ? R.veil * (0.7 + 0.6 * (this.lumin ?? 0.2)) : 0);
       gl.activeTexture(gl.TEXTURE0);
       gl.uniform2f(P.u.u_res, this.c.width, this.c.height);
       gl.uniform2f(P.u.u_gpx, 1 / this.glow.w, 1 / this.glow.h);
       gl.uniform1f(P.u.u_time, this.t);
       const lum2 = this.lumin ?? 0.2;
       gl.uniform1f(P.u.u_lumin, lum2);
-      gl.uniform1f(P.u.u_glowAmt, this.diag === 3 ? 0 : (0.15 + 0.55 * lum2) * R.glow * (this.tw.sheet > 0.5 ? 1.35 : 1));
-      gl.uniform1f(P.u.u_trailAmt, this.diag === 2 ? 0 : R.trailOpacity);
+      gl.uniform1f(P.u.u_glowAmt, (0.15 + 0.55 * lum2) * R.glow * (this.tw.sheet > 0.5 ? 1.35 : 1));
+      gl.uniform1f(P.u.u_trailAmt, R.trailOpacity);
       gl.uniform1f(P.u.u_compress, R.compress);
       gl.uniform1f(P.u.u_sat, R.saturation);
       gl.uniform1f(P.u.u_yshift, R.yellowShift);
